@@ -58,9 +58,11 @@ describe('configuration', () => {
       });
     });
 
-    it('resolves providers and preserves configured options', () => {
+    it('preserves the user provider and resolves other configured options', () => {
       conf.application.namespace = () => 'other';
-      conf.application.user = () => 'tester';
+      let user = '';
+      const userProvider = jasmine.createSpy('user').and.callFake(() => user);
+      conf.application.user = userProvider;
       conf.collector.tracing.remote.token = () => 'token';
       conf.collector.enabled = true;
       conf.collector.monitoring = {
@@ -68,10 +70,16 @@ describe('configuration', () => {
         httpRequest: { excludes: { host: ['api.example'] } }, logger: { enabled: true }
       };
       conf.collector.scheduling = { queueCapacity: 5, interval: 1234 };
-      expect(validateAndGetConfig(conf, id)).toEqual(jasmine.objectContaining({
-        user: 'tester', namespaceHeader: 'basic ' + btoa('other:token'), enabled: true,
+      const result = validateAndGetConfig(conf, id);
+      expect(result).toEqual(jasmine.objectContaining({
+        user: userProvider, namespaceHeader: 'basic ' + btoa('other:token'), enabled: true,
         exclude: [/health/], hostExcludes: ['api.example'], logger: true, interval: 1234, queueCapacity: 5
       }));
+      expect(userProvider).not.toHaveBeenCalled();
+      expect(getOrCall(result.user)).toBe('');
+      user = 'tester';
+      expect(getOrCall(result.user)).toBe('tester');
+      expect(userProvider).toHaveBeenCalledTimes(2);
     });
 
     it('falls back to localhost for a host without a scheme', () => {
