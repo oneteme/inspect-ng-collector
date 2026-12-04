@@ -100,6 +100,7 @@ export class SessionManager {
         session.name = '<startup>';
       }
       if (!this._techConfig.exclude?.some((e: any) => e.test(session?.location))) {
+        session.user = getOrCall<string>(this._techConfig.user)// retriying the user in case we didint have it at the start of the session
         dispatchTraces(session)
         this.validateSessionCalled = true;
       }
