@@ -168,7 +168,7 @@ export function validateAndGetConfig(conf: CollectorConfig, instanceId: string) 
   const remote = collector?.tracing?.remote;
   const host = matchRegex(getOrCall<string>(remote?.host), "host", HOST_PATERN, "http://localhost");
   return {
-    user: getOrCall<string>(application?.user),
+    user: application?.user,
     queueCapacity: requirePostitiveValue(getOrCall<number>(collector?.scheduling?.queueCapacity), "queueCapacity", DEFAULT_QUEUE_CAPACITY),
     interval: requirePostitiveValue(getOrCall<number>(collector?.scheduling?.interval), "interval", DEFAULT_INTERVAL),
     instanceApi: new URL('v5/trace/instance', host).href,
