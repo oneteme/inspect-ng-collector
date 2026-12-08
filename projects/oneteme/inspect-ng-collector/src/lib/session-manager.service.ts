@@ -109,7 +109,7 @@ export class SessionManager {
       }
     }
     else{
-      dispatchReport('Unable to update the session: no active session is available.', "session-manager.SessionManager.updateSession");
+      dispatchReport('Unable to update the session: no active session is available.', "SessionManager.updateSession");
     }
   }
 
@@ -117,7 +117,7 @@ export class SessionManager {
     if (this.currentSessionCallBack) {
       return fn(this.currentSessionCallBack);
     }
-    dispatchReport('Unable to execute the session callback: no active session is available.', 'session-manager.SessionManager.getCurrentSessionCallBack');
+    dispatchReport('Unable to execute the session callback: no active session is available.', 'SessionManager.getCurrentSessionCallBack');
     return undefined;
   }
 

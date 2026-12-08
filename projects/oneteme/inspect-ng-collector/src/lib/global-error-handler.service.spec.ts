@@ -22,10 +22,10 @@ describe('GlobalErrorHandler', () => {
     configureReporter(false);
   });
 
-  it('marks the active session as failed and emits a correlated exception with stack frames', () => {
+  it('marks the active session as failed, emits a correlated exception and rethrows the original error', () => {
     const error = new TypeError('unexpected');
     error.stack = 'TypeError: unexpected\n at render (app.js:12:3)';
-    new GlobalErrorHandler().handleError(error);
+    expect(() => new GlobalErrorHandler().handleError(error)).toThrow(error);
 
     expect(session.markSessionFailed).toHaveBeenCalledTimes(1);
     expect(traces).toEqual([jasmine.objectContaining({
@@ -35,22 +35,23 @@ describe('GlobalErrorHandler', () => {
     })]);
   });
 
-  it('emits string errors even when no session ID is available', () => {
+  it('emits and rethrows string errors even when no session ID is available', () => {
     session.markSessionFailed.and.returnValue(undefined);
-    new GlobalErrorHandler().handleError('unexpected');
+    expect(() => new GlobalErrorHandler().handleError('unexpected')).toThrow('unexpected');
 
     expect(traces).toEqual([jasmine.objectContaining({
       '@type': TRACE_TYPE_EXCEPTION, message: 'unexpected', traceId: undefined, traceType: TraceType.MAIN_SES
     })]);
   });
 
-  it('reports an internal handler failure without emitting an exception trace', () => {
+  it('reports an internal handler failure and rethrows the original error instead of the internal error', () => {
     configureReporter(true);
     session.markSessionFailed.and.throwError('session unavailable');
-    new GlobalErrorHandler().handleError(new Error('original'));
+    const error = new Error('original');
+    expect(() => new GlobalErrorHandler().handleError(error)).toThrow(error);
 
     expect(traces).toEqual([jasmine.objectContaining({
-      '@type': TRACE_TYPE_LOG, action: 'global-error-handler.GlobalErrorHandlerService.handleError',
+      '@type': TRACE_TYPE_LOG, action: 'GlobalErrorHandlerService.handleError',
       message: jasmine.stringMatching(/^Unable to process an uncaught application error/)
     })]);
   });

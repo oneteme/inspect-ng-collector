@@ -79,8 +79,6 @@ export function initializeEventsFactory(config: {tech: TechnicalConf, instance: 
     if(config.tech.logger){
       installConsoleCapture();
     }
-    //storageEventListener();
-    //eventTraceDebugger(config.tech)
   }
 }
 

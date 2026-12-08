@@ -171,7 +171,7 @@ describe('SessionManager', () => {
     expect(traces).toEqual([
       'getCurrentSessionCallBack', 'getCurrentSessionCallBack', 'updateSession'
     ].map(action => jasmine.objectContaining({
-      '@type': TRACE_TYPE_LOG, action: `session-manager.SessionManager.${action}`
+      '@type': TRACE_TYPE_LOG, action: `SessionManager.${action}`
     })));
   });
 

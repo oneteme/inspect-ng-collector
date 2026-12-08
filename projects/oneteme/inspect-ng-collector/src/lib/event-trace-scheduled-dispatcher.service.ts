@@ -59,7 +59,7 @@ class EventTraceScheduledDispatcherService {
         if (success) {
           this.instanceDispatched = true;
         }else {
-          dispatchReport(`Unable to send the environment instance after ${this.dispatchAttempts} attempt(s).`,'event-trace-scheduled-dispatcher.EventTraceScheduledDispatcher.updateInstance');
+          dispatchReport(`Unable to send the environment instance after ${this.dispatchAttempts} attempt(s).`,'EventTraceScheduledDispatcher.updateInstance');
         }
       })
       .finally(() => { this.instanceDispatching = false; });
@@ -120,14 +120,14 @@ class EventTraceScheduledDispatcherService {
           return EMPTY_ARRAY;
         }
         if(res.status === 409 || (res.headers?.get('Inspect-Trace-Retry') === '0')) {
-          dispatchReport(`Session trace dispatch returned HTTP ${res.status}; the packet will not be retried.`, 'event-trace-scheduled-dispatcher.EventTraceScheduledDispatcher.dispatchQueuedTraces', res);
+          dispatchReport(`Session trace dispatch returned HTTP ${res.status}; the packet will not be retried.`, 'EventTraceScheduledDispatcher.dispatchQueuedTraces', res);
           return EMPTY_ARRAY;
         }
         this.lastPacket = packet;
         return EMPTY_ARRAY // retry on 3XX
       })
       .catch(error => {
-        dispatchReport(`Unable to send session traces on attempt ${this.dispatchAttempts}; the request failed before receiving a response.`, 'event-trace-scheduled-dispatcher.EventTraceScheduledDispatcher.dispatchQueuedTraces', error);
+        dispatchReport(`Unable to send session traces on attempt ${this.dispatchAttempts}; the request failed before receiving a response.`, 'EventTraceScheduledDispatcher.dispatchQueuedTraces', error);
         this.lastPacket = packet;
         return EMPTY_ARRAY;
       });
@@ -152,20 +152,20 @@ class EventTraceScheduledDispatcherService {
         this.dispatchAttempts = 0;
         return;
       }
-      dispatchReport(`Unable to resend the pending session traces (HTTP ${res.status}) on attempt ${this.dispatchAttempts}.`, 'event-trace-scheduled-dispatcher.EventTraceScheduledDispatcher.dispatchPrevious', res);
+      dispatchReport(`Unable to resend the pending session traces (HTTP ${res.status}) on attempt ${this.dispatchAttempts}.`, 'EventTraceScheduledDispatcher.dispatchPrevious', res);
       if (res.status >= 500) {
-        dispatchReport(`Pending session trace resend failed with server error HTTP ${res.status}.`, 'event-trace-scheduled-dispatcher.EventTraceScheduledDispatcher.dispatchPrevious', res);
+        dispatchReport(`Pending session trace resend failed with server error HTTP ${res.status}.`, 'EventTraceScheduledDispatcher.dispatchPrevious', res);
       }
 
     }).catch(error => {
-      dispatchReport(`Unable to resend the pending session traces on attempt ${this.dispatchAttempts}; the request failed before receiving a response.`, 'event-trace-scheduled-dispatcher.EventTraceScheduledDispatcher.dispatchPrevious', error);
+      dispatchReport(`Unable to resend the pending session traces on attempt ${this.dispatchAttempts}; the request failed before receiving a response.`, 'EventTraceScheduledDispatcher.dispatchPrevious', error);
       if (this.lastPacket === packet) this.discardLastPacketIfQueueCapacityExceeded();
     })
   }
 
   private discardLastPacketIfQueueCapacityExceeded() {
     if ((this.lastPacket?.size ?? 0) + this.traceQueue.length > this._techConfig.queueCapacity) {
-      dispatchReport(`Dropping ${this.lastPacket?.size ?? 0} pending session trace(s) because the queue capacity was exceeded.`, 'event-trace-scheduled-dispatcher.EventTraceScheduledDispatcher.discardLastPacketIfQueueCapacityExceeded');
+      dispatchReport(`Dropping ${this.lastPacket?.size ?? 0} pending session trace(s) because the queue capacity was exceeded.`, 'EventTraceScheduledDispatcher.discardLastPacketIfQueueCapacityExceeded');
       this.lastPacket = null;
       this.dispatchAttempts = 0;
     }
@@ -187,7 +187,7 @@ class EventTraceScheduledDispatcherService {
           return true;
         }
         if (res.status >= 500) {
-          dispatchReport(`Environment instance dispatch failed with server error HTTP ${res.status}.`, 'event-trace-scheduled-dispatcher.EventTraceScheduledDispatcher.dispatchInstance', res);
+          dispatchReport(`Environment instance dispatch failed with server error HTTP ${res.status}.`, 'EventTraceScheduledDispatcher.dispatchInstance', res);
         }
         return false;
       })
