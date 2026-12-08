@@ -16,5 +16,6 @@ export class GlobalErrorHandler implements ErrorHandler {
     } catch (e) {
       dispatchReport("Unable to process an uncaught application error.",'global-error-handler.GlobalErrorHandlerService.handleError', e);
     }
+    throw error;
   }
 }
