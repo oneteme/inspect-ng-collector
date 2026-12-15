@@ -4,7 +4,7 @@ import { finalize, Observable } from 'rxjs';
 import { tap } from 'rxjs/operators'
 import { RestRequestMonitor, TRACE_HEADER } from "./rest-request.monitor";
 import { TechnicalConf} from "./configuration";
-import { InstanceEnvironment } from "./trace.model";
+import {dateNow, InstanceEnvironment} from "./trace.model";
 
 export const COLLECTOR_CONFIG = new InjectionToken<TechnicalConf>('COLLECTOR_CONFIG');
 
@@ -24,16 +24,18 @@ export class HttpInterceptorService implements HttpInterceptor {
 
     let response: HttpResponseBase | null = null;
     let error: HttpErrorResponse | null = null;
-
+    let end: number = 0;
     return next.handle(req).pipe(tap({
       next: (event: HttpEvent<any>) => {
         if (event instanceof HttpResponse) {
           response = event;
+          end = dateNow();
         }
         // Other event types (UploadProgress, DownloadProgress, etc.) are ignored for traces.
       },
       error: (err: HttpErrorResponse) => {
         error = err;
+        end = dateNow();
       }
     }),
       finalize(() => {
@@ -46,7 +48,7 @@ export class HttpInterceptorService implements HttpInterceptor {
             url: req.url
           });
         }
-        monitor.postProcess(response, error);
+        monitor.postProcess(response, error, end || dateNow());
       }));
   }
 }

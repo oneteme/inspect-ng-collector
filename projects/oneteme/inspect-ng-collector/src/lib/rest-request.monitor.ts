@@ -46,8 +46,7 @@ export class RestRequestMonitor {
     } as RestRequest);
   }
 
-  postProcess(response: HttpResponseBase | null, error: HttpErrorResponse | null) {
-    const end = dateNow();
+  postProcess(response: HttpResponseBase | null, error: HttpErrorResponse | null, end:number) {
     const callback: RestRequestCallBack = {
       "@type": TRACE_TYPE_REST_REQUEST_CALLBACK,
       id: this.id,
