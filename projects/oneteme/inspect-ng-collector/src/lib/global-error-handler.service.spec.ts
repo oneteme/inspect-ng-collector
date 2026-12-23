@@ -1,4 +1,5 @@
 import { EnvironmentInjector, ErrorHandler, Injector, NgZone, runInInjectionContext } from '@angular/core';
+import type {} from 'zone.js';
 import { addTraceListener, configureReporter } from './event-bus';
 import { GlobalErrorHandler, installUnhandledRejectionListener } from './global-error-handler.service';
 import { SessionManager } from './session-manager.service';
