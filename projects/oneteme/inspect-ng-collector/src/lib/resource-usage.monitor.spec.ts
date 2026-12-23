@@ -1,6 +1,7 @@
 import { addTraceListener, configureReporter, dispatchExport, WIN } from './event-bus';
 import { initResourceUsageMonitor } from './resource-usage.monitor';
 import { EventTrace, TRACE_TYPE_LOG, TRACE_TYPE_RESOURCE_USAGE } from './trace.model';
+import { mockPerformanceClock } from '../../test-utils/performance-clock';
 
 describe('resource usage monitor', () => {
   let bus: EventTarget;
@@ -21,7 +22,7 @@ describe('resource usage monitor', () => {
     unsubscribe = addTraceListener(event => traces.push(...(event as CustomEvent<{ traces: EventTrace[] }>).detail.traces));
     bus = WIN['event-bus'];
     register = spyOn(bus, 'addEventListener').and.callThrough();
-    spyOn(Date, 'now').and.returnValue(2500);
+    mockPerformanceClock(2500);
   });
 
   afterEach(() => {

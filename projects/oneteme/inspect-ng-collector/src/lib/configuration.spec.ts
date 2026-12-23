@@ -3,6 +3,7 @@ import {
   parseStackTrace, refreshConfig, require as requireString, requirePostitiveValue, validateAndGetConfig
 } from './configuration';
 import { TRACE_TYPE_COLLECTOR_CONFIGURATION, TRACE_TYPE_EXCEPTION, TraceType, UUID } from './trace.model';
+import { mockPerformanceClock } from '../../test-utils/performance-clock';
 
 describe('configuration', () => {
   const id: UUID = '00000000-0000-4000-8000-000000000001';
@@ -183,7 +184,7 @@ describe('configuration', () => {
 
   describe('createException', () => {
     it('preserves native error and trace metadata and parses frames only on request', () => {
-      spyOn(Date, 'now').and.returnValue(1500);
+      mockPerformanceClock(500, 1000);
       const error = new TypeError('invalid');
       error.stack = 'TypeError: invalid\n at load (app.js:12:7)';
       expect(createException(error, id, TraceType.HTTP_REQ)).toEqual({

@@ -3,6 +3,7 @@ import {
   dispatchExport, dispatchLog, dispatchReload, dispatchReport, dispatchShutown, dispatchTraces, WIN
 } from './event-bus';
 import { EventTrace, TRACE_TYPE_LOG, TRACE_TYPE_SESSION_EVENT } from './trace.model';
+import { mockPerformanceClock } from '../../test-utils/performance-clock';
 
 describe('event bus', () => {
   const sessionId = '00000000-0000-4000-8000-000000000001';
@@ -14,7 +15,7 @@ describe('event bus', () => {
     unsubscribe = addTraceListener(event => {
       traces.push((event as CustomEvent<{ traces: EventTrace[] }>).detail.traces);
     });
-    spyOn(Date, 'now').and.returnValue(2500);
+    mockPerformanceClock(2500);
   });
 
   afterEach(() => {

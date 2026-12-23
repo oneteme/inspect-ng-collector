@@ -21,8 +21,8 @@ export const TRACE_TYPE_SESSION_EVENT = '06';
 export const TRACE_TYPE_ADDITIONAL_VALUES = '400';
 
 
-export function dateNow() {
-  return Date.now() / 1_000;
+export function dateNow(): number {
+  return (performance.timeOrigin + performance.now()) / 1_000;
 }
 
 export interface InstanceEnvironment {

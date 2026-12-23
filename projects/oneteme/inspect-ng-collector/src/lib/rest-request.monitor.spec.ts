@@ -1,10 +1,11 @@
 import { HttpErrorResponse, HttpHeaderResponse, HttpHeaders, HttpParams, HttpRequest, HttpResponse } from '@angular/common/http';
+import { mockPerformanceClock } from '../../test-utils/performance-clock';
 import { validateAndGetConfig } from './configuration';
 import { addTraceListener, configureReporter } from './event-bus';
 import { RestRequestMonitor, TRACE_HEADER } from './rest-request.monitor';
 import { SessionManager } from './session-manager.service';
 import {
-  EventTrace, Mask, TRACE_TYPE_EXCEPTION, TRACE_TYPE_HTTP_REQUEST_STAGE, TRACE_TYPE_LOG,
+  dateNow, EventTrace, Mask, TRACE_TYPE_EXCEPTION, TRACE_TYPE_HTTP_REQUEST_STAGE, TRACE_TYPE_LOG,
   TRACE_TYPE_MAIN_SESSION_CALLBACK, TRACE_TYPE_REST_REQUEST, TRACE_TYPE_REST_REQUEST_CALLBACK, TraceType
 } from './trace.model';
 
@@ -13,7 +14,7 @@ describe('RestRequestMonitor', () => {
   const sessionId = '00000000-0000-4000-8000-000000000002';
   let session: SessionManager;
   let traces: EventTrace[];
-  let now: jasmine.Spy<typeof Date.now>;
+  let now: jasmine.Spy<typeof performance.now>;
   let removeTraceListener: () => void;
 
   function getRequest(authorization?: string): HttpRequest<unknown> {
@@ -38,7 +39,7 @@ describe('RestRequestMonitor', () => {
     session.currentSessionCallBack = { '@type': TRACE_TYPE_MAIN_SESSION_CALLBACK, id: sessionId, eventMask: 0 };
     spyOnProperty(SessionManager, 'instance').and.returnValue(session);
     spyOn(crypto, 'randomUUID').and.returnValue(requestId);
-    now = spyOn(Date, 'now').and.returnValue(1500);
+    now = mockPerformanceClock(1500);
     traces = [];
     removeTraceListener = addTraceListener(event => {
       traces.push(...(event as CustomEvent<{ traces: EventTrace[] }>).detail.traces);
@@ -145,7 +146,7 @@ describe('RestRequestMonitor', () => {
     monitor.postProcess(new HttpResponse({
       status: 201, body: { ok: true },
       headers: new HttpHeaders({ 'Content-Type': 'application/json', [TRACE_HEADER]: requestId })
-    }), null);
+    }), null, dateNow());
 
     expect(traces).toEqual([
       jasmine.objectContaining({ '@type': TRACE_TYPE_REST_REQUEST, id: requestId }),
@@ -154,7 +155,7 @@ describe('RestRequestMonitor', () => {
         contentType: 'application/json', linked: true, end: 2.75
       }),
       jasmine.objectContaining({
-        '@type': TRACE_TYPE_HTTP_REQUEST_STAGE, requestId, name: 'PROCESS', start: 1.5, end: 2.75, order: 0
+        '@type': TRACE_TYPE_HTTP_REQUEST_STAGE, requestId, name: 'EXECUTION', start: 1.5, end: 2.75, order: 0
       })
     ]);
   });
@@ -162,7 +163,7 @@ describe('RestRequestMonitor', () => {
   for (const traceHeader of [undefined, sessionId]) {
     it(`leaves the response unlinked when the trace header is ${traceHeader ? 'different' : 'missing'}`, () => {
       const headers = traceHeader ? new HttpHeaders({ [TRACE_HEADER]: traceHeader }) : new HttpHeaders();
-      new RestRequestMonitor().postProcess(new HttpHeaderResponse({ status: 204, headers }), null);
+      new RestRequestMonitor().postProcess(new HttpHeaderResponse({ status: 204, headers }), null, dateNow());
 
       expect(traces[0]).toEqual(jasmine.objectContaining({
         '@type': TRACE_TYPE_REST_REQUEST_CALLBACK, status: 204, linked: false, dataSize: -1, contentType: undefined
@@ -174,7 +175,7 @@ describe('RestRequestMonitor', () => {
     const headers = new HttpHeaders();
     spyOn(headers, 'has').and.throwError('header lookup failed');
 
-    withReporter(() => new RestRequestMonitor().postProcess(new HttpResponse({ headers }), null));
+    withReporter(() => new RestRequestMonitor().postProcess(new HttpResponse({ headers }), null, dateNow()));
 
     expect(traces).toEqual([
       jasmine.objectContaining({ '@type': TRACE_TYPE_LOG, action: 'rest-request.monitor.extractContentType' }),
@@ -187,7 +188,7 @@ describe('RestRequestMonitor', () => {
     const body = { reason: 'failed' };
     const headers = new HttpHeaders({ 'Content-Type': 'application/json', [TRACE_HEADER]: requestId });
 
-    new RestRequestMonitor().postProcess(null, new HttpErrorResponse({ status: 500, error: body, headers }));
+    new RestRequestMonitor().postProcess(null, new HttpErrorResponse({ status: 500, error: body, headers }), dateNow());
 
     expect(traces).toEqual([
       jasmine.objectContaining({ '@type': TRACE_TYPE_EXCEPTION, traceId: requestId, traceType: TraceType.HTTP_REQ }),
@@ -206,7 +207,7 @@ describe('RestRequestMonitor', () => {
         Object.defineProperty(error, 'name', { value: name });
       }
 
-      new RestRequestMonitor().postProcess(null, error);
+      new RestRequestMonitor().postProcess(null, error, dateNow());
 
       expect(traces[1]).toEqual(jasmine.objectContaining({
         '@type': TRACE_TYPE_REST_REQUEST_CALLBACK, status, dataSize: -1, linked: false

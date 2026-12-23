@@ -10,7 +10,8 @@ import {SessionManager} from "./session-manager.service";
 import {dispatchReport, dispatchTraces} from "./event-bus";
 
 
-export type EventType = "Initialisation" | "Click" | "Dblclick" | "Scroll" | "Change" | "Tab-focus" | "Tab-blur" | "Zoom" | "Resize";
+export type EventType = "Initialisation" | "Click" | "Dblclick" | "Scroll" | "Change"
+  | "Tab-focus" | "Tab-blur" | "Zoom" | "Resize" | "landscape-primary" | "portrait-primary" | "landscape-secondary" | "portrait-secondary";
 const RESIZE_IDLE_DELAY = 250;
 const SCROLL_IDLE_DELAY = 250;
 const CLICK_DELAY = 300;
@@ -24,10 +25,11 @@ const clickTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 export function initUserActionMonitor() {
 
   try {
-    ELEMENT_EVENTS.forEach(type => document.addEventListener(type, globalHandler, true));
-    globalThis.addEventListener('scroll', scrollHandler, true); // do costum handler with timeout
+    ELEMENT_EVENTS.forEach(type => document.addEventListener(type, globalHandler, { capture: true }));
+    globalThis.addEventListener('scroll', scrollHandler, { capture: true }); // do costum handler with timeout
     globalThis.addEventListener('resize', resizeHandler, true);
     document.addEventListener('visibilitychange', visibilityHandler);
+    screen.orientation?.addEventListener('change', orientationHandler);
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ()=>{addActionUser(createBlankSessionEvent(),'Initialisation', null)}, {once: true}) : addActionUser(createBlankSessionEvent(),'Initialisation', null);
     traceBrowserConfig();
   } catch (e) {
@@ -148,6 +150,10 @@ function globalHandler(event: Event) {
 
 function visibilityHandler() {
   addActionUser(createBlankSessionEvent(), document.hidden ? 'Tab-blur' : 'Tab-focus', null)
+}
+
+function orientationHandler(this: ScreenOrientation) {
+  addActionUser(createBlankSessionEvent(), this.type, `${this.angle}\u00b0`);
 }
 
 function createBlankSessionEvent(){

@@ -190,10 +190,13 @@ NgCollectorModule.forRoot({
 | `collector.monitoring.analytics.enabled` | boolean | false | Track user interactions |
 | `collector.monitoring.logger.enabled` | boolean | false | Capture `console.warn()` and `console.error()` calls |
 | `collector.monitoring.reporter.enabled` | boolean | false | Send internal collector reports |
+| `collector.monitoring.unhandledRejection.enabled` | boolean | false | Forward unhandled browser promise rejections to Angular's `ErrorHandler` and rethrow the original rejection reason |
 | `collector.tracing.remote.host` | string | `http://localhost` | Backend analytics endpoint |
 | `collector.tracing.remote.token` | string \| function | empty | Backend authentication token |
 
 Console capture covers `warn` and `error`, not `log` or `info`. Captured messages are sent to the configured backend, so avoid logging secrets or other sensitive values.
+
+Enable `unhandledRejection` only when the application does not already forward browser promise rejections, for example via Angular's `provideBrowserGlobalErrorListeners()`.
 
 ## 📊 Collected Data
 
@@ -203,8 +206,11 @@ The library automatically collects:
 - **HTTP Events**:
   - Request details (method, URL, headers, body size)
   - Response details (status, content-type, duration)
+  - The REST trace starts on the first subscription to the intercepted HTTP observable. The `EXECUTION` stage uses the browser's `startTime` and `responseEnd` if the request URL has exactly one Resource Timing entry and it fits the attempt's time window. Otherwise it uses the current attempt's start and end.
+  - `INITIALISATION` measures the time from the current attempt's subscription to the browser's `startTime`. It is emitted only when Resource Timing is used and that interval is positive.
+  - `DIGESTION` measures the time from the browser's `responseEnd` to the Angular response or error. It is emitted only when Resource Timing is used and that interval is positive.
   - Request failures and network errors
-- **User Actions**: Clicks, form inputs, scrolling, drag operations
+- **User Actions**: Clicks, form inputs, scrolling, and drag operations. On supported browsers, when analytics is enabled, a screen orientation change records the new orientation as `type` (e.g. `landscape-primary`) and its angle in degrees as `value` (e.g. `90°`).
 - **Errors**: Uncaught exceptions, Angular error handler events
 - **Performance**: JavaScript memory usage, resource timing
 - **Custom Traces**: Any method decorated with `@TraceableStage()`

@@ -1,4 +1,4 @@
-import { ErrorHandler, Injectable } from "@angular/core";
+import { DestroyRef, ErrorHandler, inject, Injectable, NgZone } from "@angular/core";
 import { SessionManager } from "./session-manager.service";
 import {dispatchReport, dispatchTraces} from "./event-bus";
 import {createException} from "./configuration";
@@ -18,4 +18,22 @@ export class GlobalErrorHandler implements ErrorHandler {
     }
     throw error;
   }
+}
+
+export function installUnhandledRejectionListener(): void {
+  if (typeof window === 'undefined') return;
+
+  const errorHandler = inject(ErrorHandler);
+  const destroyRef = inject(DestroyRef);
+  const zone = inject(NgZone);
+  const listener = ({ reason }: PromiseRejectionEvent) => {
+    try {
+      errorHandler.handleError(reason);
+    }catch (e) {
+      dispatchReport("Unable to process an unhandled promise rejection.",'GlobalErrorHandlerService.unhandledRejectionListener', e);}
+    throw reason;
+  };
+
+  zone.runOutsideAngular(() => window.addEventListener('unhandledrejection', listener));
+  destroyRef.onDestroy(() => window.removeEventListener('unhandledrejection', listener));
 }
