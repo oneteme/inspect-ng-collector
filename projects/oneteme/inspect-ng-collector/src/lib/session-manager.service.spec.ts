@@ -1,6 +1,7 @@
 import { validateAndGetConfig } from './configuration';
 import { addTraceListener, configureReporter, WIN } from './event-bus';
 import { SessionManager, sessionlogger, sessionManager } from './session-manager.service';
+import { mockPerformanceClock } from '../../test-utils/performance-clock';
 import {
   EventTrace, Mask, TRACE_TYPE_LOG, TRACE_TYPE_MAIN_SESSION, TRACE_TYPE_MAIN_SESSION_CALLBACK,
   TRACE_TYPE_SESSION_EVENT, TRACE_TYPE_SESSION_MASK_UPDATE, UUID
@@ -17,13 +18,13 @@ describe('SessionManager', () => {
   }, firstId);
   let manager: SessionManager;
   let traces: EventTrace[];
-  let now: jasmine.Spy<typeof Date.now>;
+  let now: jasmine.Spy<typeof performance.now>;
   let removeTraceListener: () => void;
 
   beforeEach(() => {
     manager = new SessionManager(tech);
     traces = [];
-    now = spyOn(Date, 'now').and.returnValue(1500);
+    now = mockPerformanceClock(1500);
     spyOn(crypto, 'randomUUID').and.returnValues(firstId, secondId);
     removeTraceListener = addTraceListener(event => {
       traces.push(...(event as CustomEvent<{ traces: EventTrace[] }>).detail.traces);

@@ -1,14 +1,15 @@
 import {
   NgModule,
   ModuleWithProviders,
+  ENVIRONMENT_INITIALIZER,
   ErrorHandler,
   InjectionToken,
   Inject,
   Optional
 } from '@angular/core';
-import { HTTP_INTERCEPTORS, } from '@angular/common/http';
+import { HTTP_INTERCEPTORS } from '@angular/common/http';
 import { HttpInterceptorService } from './http-interceptor.service';
-import { GlobalErrorHandler } from "./global-error-handler.service";
+import { GlobalErrorHandler, installUnhandledRejectionListener } from "./global-error-handler.service";
 import {
   CollectorConfig,
   createInstance, refreshConfig,
@@ -54,6 +55,13 @@ export class NgCollectorModule {
           { provide: HTTP_INTERCEPTORS, useClass: HttpInterceptorService, deps:[COLLECTOR_CONFIG], multi: true },
           { provide: ErrorHandler, useClass: GlobalErrorHandler }
          );
+        if (configuration.collector.monitoring?.unhandledRejection?.enabled) {
+          providers.push({
+            provide: ENVIRONMENT_INITIALIZER,
+            multi: true,
+            useValue: installUnhandledRejectionListener
+          });
+        }
       } catch (e: any) {
         console.warn(`invalid Configuration, Ng-collector is disabled because of this ${e.message}`);
       }

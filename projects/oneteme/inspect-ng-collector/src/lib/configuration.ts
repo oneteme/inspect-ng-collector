@@ -56,6 +56,9 @@ export interface CollectorConfig {
       reporter?: {
         enabled?: boolean; // default: false
       }
+      unhandledRejection?: {
+        enabled?: boolean; // default: false
+      };
       storage?: {
         enabled: boolean; // default: false
       };
@@ -203,7 +206,7 @@ export function createInstance(conf: CollectorConfig, instanceId: string): Insta
     re: detectBrowser(),
     user: undefined, // cannot get user
     type: "CLIENT",
-    collector: "inspect-ng-collector-1.3.4-beta.11",
+    collector: "inspect-ng-collector-1.3.4-beta.12",
     resource: { maxHeap: (('memory' in performance) && (performance as any).memory.jsHeapSizeLimit / (1024 * 1024)) || undefined,
                availableProcessors: navigator.hardwareConcurrency},
     additionalProperties: {

@@ -1,5 +1,5 @@
 import { HTTP_INTERCEPTORS } from '@angular/common/http';
-import { ErrorHandler, Injector, Provider } from '@angular/core';
+import { EnvironmentInjector, ErrorHandler, Injector, NgZone, Provider } from '@angular/core';
 import { Router } from '@angular/router';
 import { defer, NEVER, Subject, takeUntil } from 'rxjs';
 import { CollectorConfig, TechnicalConf, validateAndGetConfig } from './configuration';
@@ -8,7 +8,7 @@ import { GlobalErrorHandler } from './global-error-handler.service';
 import { HttpInterceptorService } from './http-interceptor.service';
 import { initializeCollector, initializeEventsFactory, NgCollectorModule, reloadCollector } from './ng-collector.module';
 import { SessionManager } from './session-manager.service';
-import { TRACE_TYPE_LOG } from './trace.model';
+import { TRACE_TYPE_EXCEPTION, TRACE_TYPE_LOG } from './trace.model';
 
 describe('NgCollectorModule', () => {
   const instanceId = '00000000-0000-4000-8000-000000000001';
@@ -33,6 +33,7 @@ describe('NgCollectorModule', () => {
   let bus: EventTarget;
   let busListeners: Array<[string, EventListenerOrEventListenerObject]>;
   let addBusListener: jasmine.Spy<EventTarget['addEventListener']>;
+  let addWindowListenerSpy: jasmine.Spy<typeof window.addEventListener>;
 
   beforeEach(() => {
     activeSession = new SessionManager(eventConfig().tech);
@@ -56,7 +57,7 @@ describe('NgCollectorModule', () => {
       }).pipe(takeUntil(stopNavigation))
     });
     const addWindowListener = window.addEventListener.bind(window);
-    spyOn(window, 'addEventListener').and.callFake((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+    addWindowListenerSpy = spyOn(window, 'addEventListener').and.callFake((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
       if (!['pageshow', 'beforeunload', 'scroll', 'resize'].includes(type)) {
         addWindowListener(type, listener, options);
       }
@@ -100,6 +101,50 @@ describe('NgCollectorModule', () => {
     expect(registration.ngModule).toBe(NgCollectorModule);
     expect(injector.get(HTTP_INTERCEPTORS)).toEqual([jasmine.any(HttpInterceptorService)]);
     expect(injector.get(ErrorHandler)).toBeInstanceOf(GlobalErrorHandler);
+    expect(addWindowListenerSpy).not.toHaveBeenCalledWith('unhandledrejection', jasmine.any(Function));
+  });
+
+  it('reports an opted-in browser rejection, rethrows its original reason and cleans up the listener', () => {
+    const config = configuration();
+    config.collector.monitoring = { unhandledRejection: { enabled: true } };
+    const registration = NgCollectorModule.forRoot(config);
+    const providers = (registration.providers ?? []).filter((provider): provider is Provider =>
+      typeof provider === 'object' && provider !== null && 'provide' in provider
+    );
+    const runOutsideAngular = jasmine.createSpy('runOutsideAngular').and.callFake((run: () => void) => run());
+    const removeWindowListener = spyOn(window, 'removeEventListener').and.callThrough();
+    const markSessionFailed = spyOn(activeSession, 'markSessionFailed').and.returnValue(instanceId);
+    const report = jasmine.createSpy('report');
+    const removeTraceListener = addTraceListener(event => {
+      for (const trace of (event as CustomEvent).detail.traces) {
+        if (trace['@type'] === TRACE_TYPE_EXCEPTION) report(trace);
+      }
+    });
+    const injector = Injector.create({
+      providers: [...providers, { provide: NgZone, useValue: { runOutsideAngular } }]
+    });
+    if (!(injector instanceof EnvironmentInjector)) throw new Error('Expected an environment injector');
+    const listener = addWindowListenerSpy.calls.allArgs().find(([type]) => type === 'unhandledrejection')?.[1];
+    try {
+      expect(runOutsideAngular).toHaveBeenCalledTimes(1);
+      if (typeof listener !== 'function') {
+        fail('Expected a browser rejection listener');
+        return;
+      }
+      const error = new Error('unhandled rejection');
+      const event = new PromiseRejectionEvent('unhandledrejection', {
+        promise: Promise.resolve(), reason: error, cancelable: true
+      });
+
+      expect(() => listener.call(window, event)).toThrowMatching(thrown => thrown === error);
+      expect(event.defaultPrevented).toBeFalse();
+      expect(markSessionFailed).toHaveBeenCalledTimes(1);
+      expect(report).toHaveBeenCalledOnceWith(jasmine.objectContaining({ message: error.message, traceId: instanceId }));
+    } finally {
+      injector.destroy();
+      removeTraceListener();
+    }
+    expect(removeWindowListener).toHaveBeenCalledWith('unhandledrejection', listener);
   });
 
   it('warns and omits providers when enabled with invalid configuration', () => {
@@ -133,7 +178,7 @@ describe('NgCollectorModule', () => {
     initializeEventsFactory(eventConfig(), router)();
 
     expect(subscribeToNavigation).toHaveBeenCalledTimes(1);
-    expect(addDocumentListener).not.toHaveBeenCalledWith('click', jasmine.any(Function), true);
+    expect(addDocumentListener).not.toHaveBeenCalledWith('click', jasmine.any(Function), { capture: true });
     expect(addBusListener).not.toHaveBeenCalledWith('export', jasmine.any(Function));
     expect(console.warn).toBe(warn);
     expect(console.error).toBe(error);
@@ -148,7 +193,7 @@ describe('NgCollectorModule', () => {
     initialize();
 
     expect(addDocumentListener.calls.allArgs().filter(([type]) => type === 'click')).toEqual([
-      ['click', jasmine.any(Function), true]
+      ['click', jasmine.any(Function), { capture: true }]
     ]);
     expect(addBusListener).not.toHaveBeenCalledWith('export', jasmine.any(Function));
     dispatchReload();

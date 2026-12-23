@@ -16,14 +16,16 @@ import {createException} from "./configuration";
 
 export const TRACE_HEADER = 'Inspect-Trace-Id';
 
+export type ExecutionTiming = { start: number; end: number };
+
 export class RestRequestMonitor {
 
   readonly id: UUID;
   readonly start: number;
 
-  constructor() {
-    this.start = dateNow();
-    this.id = crypto.randomUUID();
+  constructor(id: UUID = crypto.randomUUID(), start = dateNow()) {
+    this.start = start;
+    this.id = id;
   }
 
   preProcess(restRequest: HttpRequest<any>) {
@@ -46,8 +48,13 @@ export class RestRequestMonitor {
     } as RestRequest);
   }
 
-  postProcess(response: HttpResponseBase | null, error: HttpErrorResponse | null) {
-    const end = dateNow();
+  postProcess(
+    response: HttpResponseBase | null,
+    error: HttpErrorResponse | null,
+    end: number,
+    attemptStart = this.start,
+    executionTiming: ExecutionTiming = { start: attemptStart, end }
+  ) {
     const callback: RestRequestCallBack = {
       "@type": TRACE_TYPE_REST_REQUEST_CALLBACK,
       id: this.id,
@@ -81,15 +88,20 @@ export class RestRequestMonitor {
     }
 
     callback.status = status;
-    dispatchTraces(callback, {
+    const stages = [{ name: "EXECUTION", ...executionTiming }];
+    if (attemptStart < executionTiming.start) {
+      stages.unshift({ name: "INITIALISATION", start: attemptStart, end: executionTiming.start });
+    }
+    if (executionTiming.end < end) {
+      stages.push({ name: "DIGESTION", start: executionTiming.end, end });
+    }
+    dispatchTraces(callback, ...stages.map((stage, order) => ({
       "@type": TRACE_TYPE_HTTP_REQUEST_STAGE,
-      name: "PROCESS",
-      start: this.start, //  use request
-      end: end,
-      order: 0,
-      exception: exception,
+      ...stage,
+      order,
+      exception: order === stages.length - 1 ? exception : undefined,
       requestId: this.id
-    } as HttpRequestStage);
+    } satisfies HttpRequestStage & { order: number; exception?: ExceptionTrace })));
   }
 }
 

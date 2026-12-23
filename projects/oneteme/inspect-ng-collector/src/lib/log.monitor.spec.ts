@@ -2,6 +2,7 @@ import { addTraceListener } from './event-bus';
 import { installConsoleCapture } from './log.monitor';
 import { SessionManager } from './session-manager.service';
 import { EventTrace, Mask, TRACE_TYPE_SESSION_EVENT, UUID } from './trace.model';
+import { mockPerformanceClock } from '../../test-utils/performance-clock';
 
 describe('log monitor', () => {
   const sessionId: UUID = '00000000-0000-4000-8000-000000000001';
@@ -19,7 +20,7 @@ describe('log monitor', () => {
     session = jasmine.createSpyObj<SessionManager>('SessionManager', ['traceSessionMaskUpdate']);
     session.traceSessionMaskUpdate.and.returnValue({ sessionId });
     spyOnProperty(SessionManager, 'instance').and.returnValue(session);
-    spyOn(Date, 'now').and.returnValue(2500);
+    mockPerformanceClock(2500);
     traces = [];
     removeTraceListener = addTraceListener(event => {
       traces.push(...(event as CustomEvent<{ traces: EventTrace[] }>).detail.traces);

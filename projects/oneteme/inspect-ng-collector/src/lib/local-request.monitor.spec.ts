@@ -1,5 +1,6 @@
 import { addTraceListener, WIN } from './event-bus';
 import { LocalRequestMonitor } from './local-request.monitor';
+import { mockPerformanceClock } from '../../test-utils/performance-clock';
 import {
   EventTrace, ExceptionTrace, Mask, TRACE_TYPE_EXCEPTION, TRACE_TYPE_LOCAL_REQUEST,
   TRACE_TYPE_LOCAL_REQUEST_CALLBACK, TraceType
@@ -12,14 +13,14 @@ describe('LocalRequestMonitor', () => {
   const sessionId = '00000000-0000-4000-8000-000000000002';
   const sessionKey = 'inspect-session-manager';
   let previousSession: PropertyDescriptor | undefined;
-  let now: jasmine.Spy<typeof Date.now>;
+  let now: jasmine.Spy<typeof performance.now>;
   let traces: EventTrace[][];
   let unsubscribe: () => void;
 
   beforeEach(() => {
     previousSession = Object.getOwnPropertyDescriptor(WIN, sessionKey);
     WIN[sessionKey] = undefined;
-    now = spyOn(Date, 'now').and.returnValue(1500);
+    now = mockPerformanceClock(1500);
     spyOn(crypto, 'randomUUID').and.returnValue(requestId);
     traces = [];
     unsubscribe = addTraceListener(event => {

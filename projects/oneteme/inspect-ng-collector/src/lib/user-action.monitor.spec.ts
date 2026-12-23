@@ -205,6 +205,21 @@ describe('user action monitor', () => {
     expect(traces().map(trace => trace.type)).toEqual(['Tab-blur', 'Tab-focus']);
   });
 
+  it('records the new screen orientation and angle as a session event', () => {
+    const orientation = screen.orientation;
+    spyOnProperty(orientation, 'type').and.returnValue('landscape-primary');
+    spyOnProperty(orientation, 'angle').and.returnValue(90);
+
+    orientation.dispatchEvent(new Event('change'));
+
+    expect(traces()).toEqual([jasmine.objectContaining({
+      '@type': TRACE_TYPE_SESSION_EVENT,
+      sessionId,
+      type: 'landscape-primary',
+      value: '90\u00b0'
+    })]);
+  });
+
   it('ignores events whose target is not an Element', () => {
     document.dispatchEvent(new Event('change'));
 
