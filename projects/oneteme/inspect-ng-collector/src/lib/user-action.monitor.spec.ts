@@ -215,8 +215,8 @@ describe('user action monitor', () => {
     expect(traces()).toEqual([jasmine.objectContaining({
       '@type': TRACE_TYPE_SESSION_EVENT,
       sessionId,
-      type: 'landscape-primary',
-      value: '90\u00b0'
+      type: 'Orientation',
+      value: 'landscape-primary \u00b090'
     })]);
   });
 

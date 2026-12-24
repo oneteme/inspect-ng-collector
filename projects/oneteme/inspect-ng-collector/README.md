@@ -210,7 +210,7 @@ The library automatically collects:
   - `INITIALISATION` measures the time from the current attempt's subscription to the browser's `startTime`. It is emitted only when Resource Timing is used and that interval is positive.
   - `DIGESTION` measures the time from the browser's `responseEnd` to the Angular response or error. It is emitted only when Resource Timing is used and that interval is positive.
   - Request failures and network errors
-- **User Actions**: Clicks, form inputs, scrolling, and drag operations. On supported browsers, when analytics is enabled, a screen orientation change records the new orientation as `type` (e.g. `landscape-primary`) and its angle in degrees as `value` (e.g. `90°`).
+- **User Actions**: Clicks, form inputs, scrolling, and drag operations. On supported browsers, when analytics is enabled, a screen orientation change emits `type: "Orientation"` and records the new orientation and angle together in `value` (e.g. `landscape-primary °90`).
 - **Errors**: Uncaught exceptions, Angular error handler events
 - **Performance**: JavaScript memory usage, resource timing
 - **Custom Traces**: Any method decorated with `@TraceableStage()`
