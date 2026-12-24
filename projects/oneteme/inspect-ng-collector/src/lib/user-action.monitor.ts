@@ -11,7 +11,7 @@ import {dispatchReport, dispatchTraces} from "./event-bus";
 
 
 export type EventType = "Initialisation" | "Click" | "Dblclick" | "Scroll" | "Change"
-  | "Tab-focus" | "Tab-blur" | "Zoom" | "Resize" | "landscape-primary" | "portrait-primary" | "landscape-secondary" | "portrait-secondary";
+  | "Tab-focus" | "Tab-blur" | "Zoom" | "Resize" | "Orientation";
 const RESIZE_IDLE_DELAY = 250;
 const SCROLL_IDLE_DELAY = 250;
 const CLICK_DELAY = 300;
@@ -153,7 +153,7 @@ function visibilityHandler() {
 }
 
 function orientationHandler(this: ScreenOrientation) {
-  addActionUser(createBlankSessionEvent(), this.type, `${this.angle}\u00b0`);
+  addActionUser(createBlankSessionEvent(), 'Orientation', `${this.type} \u00b0${this.angle}`);
 }
 
 function createBlankSessionEvent(){
